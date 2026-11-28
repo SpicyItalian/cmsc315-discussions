@@ -14,6 +14,9 @@ understanding of algorithm efficiency and behavior.
 """
 
 
+from functools import total_ordering
+
+
 def bubble_sort(lst):
     """
     TODO (Student):
@@ -106,6 +109,32 @@ def merge(left, right):
     return result
 
 
+@total_ordering
+class ContentItem:
+    """Compare invented streaming titles by rating, highest rating first."""
+
+    def __init__(self, title, rating):
+        self.title = title
+        self.rating = rating
+
+    def __eq__(self, other):
+        if not isinstance(other, ContentItem):
+            return NotImplemented
+        # Equal ratings are ties for sorting, regardless of the title text.
+        return self.rating == other.rating
+
+    def __lt__(self, other):
+        if not isinstance(other, ContentItem):
+            return NotImplemented
+        # Higher ratings come first, without reversing the final sorted list.
+        # Reversing afterward would also reverse equal-rating groups.
+        return self.rating > other.rating
+
+    def __repr__(self):
+        # Keep titles visible so the original order of rating ties can be checked.
+        return f"{self.title} ({self.rating:.1f})"
+
+
 def main():
     print("=== UNIT 7: SORTING ALGORITHMS ===")
 
@@ -196,12 +225,59 @@ def main():
     print(f"Merge Sort score report:  {merge_sort(student_scores)}")
     print(f"Original entry order preserved: {student_scores}")
 
+    # Main scenario: compare random recommendations with a partially sorted list.
+    # Titles and ratings are invented; equal-rating items retain their input order.
+    print("\n=== STREAMING RECOMMENDATIONS ===")
+    random_content = [
+        ContentItem("Harbor Lights", 8.4),
+        ContentItem("Orbit", 9.2),
+        ContentItem("Wild Trails", 7.8),
+        ContentItem("City Stories", 9.2),
+        ContentItem("Ocean Life", 8.4),
+        ContentItem("Final Match", 9.6),
+        ContentItem("Quiet Morning", 7.8),
+        ContentItem("Night Shift", 8.9),
+    ]
+    partial_content = [
+        ContentItem("Final Match", 9.6),
+        ContentItem("Orbit", 9.2),
+        ContentItem("City Stories", 9.2),
+        ContentItem("Harbor Lights", 8.4),
+        ContentItem("Night Shift", 8.9),
+        ContentItem("Ocean Life", 8.4),
+        ContentItem("Wild Trails", 7.8),
+        ContentItem("Quiet Morning", 7.8),
+    ]
+    for label, recommendations in (("Random", random_content),
+                                    ("Partially sorted", partial_content)):
+        print(f"{label} input: {recommendations}")
+        bubble_content = bubble_sort(recommendations)
+        merge_content = merge_sort(recommendations)
+        print(f"  Bubble Sort: {bubble_content}")
+        print(f"  Merge Sort:  {merge_content}")
+        print(f"  Title order matches: {[x.title for x in bubble_content] == [x.title for x in merge_content]}")
+
+        # Compare each rating group's actual titles, not just its numeric rating.
+        for algorithm, result in (("Bubble Sort", bubble_content),
+                                  ("Merge Sort", merge_content)):
+            stable = all(
+                [x.title for x in result if x.rating == rating]
+                == [x.title for x in recommendations if x.rating == rating]
+                for rating in {x.rating for x in recommendations}
+            )
+            print(f"  {algorithm} preserves equal-rating order: {stable}")
+
     # Compare growth rates instead of claiming timings from tiny datasets.
     print("\n=== PERFORMANCE COMPARISON ===")
     print("Bubble Sort: O(n^2) average/worst time; O(n) best time with early stopping.")
     print("Bubble Sort uses O(n) extra space here because it copies the input.")
     print("Merge Sort: O(n log n) time; O(n) peak extra space plus O(log n) recursion.")
     print("Both preserve input order and the relative order of equal elements.")
+    print("Partially sorted data does not guarantee Bubble Sort will finish quickly.")
+    print("Merge Sort's independent halves could be sorted on separate workers.")
+    print("This demo is sequential; distributed sorting adds communication and merge costs.")
+    print("Stable distributed merging also needs a consistent original order for ties.")
+
 
 
 
